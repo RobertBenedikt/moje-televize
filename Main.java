@@ -23,40 +23,80 @@ public class Main extends Activity {
  static final int[] ACC={0xff39caff,0xffff424b,0xffae90ff,0xffff528c};
  static final String READ="android.permission.READ_TV_LISTINGS";
  static class Card {
-  String title,url,link;
+  String title,url,link; int source=-1; float progress;
   volatile Bitmap image;
   Card(String t,String u,String l){title=t;url=u;link=l;}
  }
  static class Row extends ArrayList<Card>{int offset;}
- Row[] rows={new Row(),new Row(),new Row(),new Row()};
+ Row[] rows={new Row(),new Row(),new Row(),new Row(),new Row()};
  ExecutorService io=Executors.newFixedThreadPool(3);
  Screen screen;
  int row=0,col=0;
  long last;
  boolean active,asked;
  SharedPreferences prefs;
+ Updates updates;
  Handler timer=new Handler(Looper.getMainLooper());
  Runnable tick=new Runnable(){public void run(){
   screen.invalidate();
   if(SystemClock.elapsedRealtime()-last>7200000)refresh();
+  updates.check(false);
   timer.postDelayed(this,30000);
  }};
  public void onCreate(Bundle state){
   super.onCreate(state);prefs=getSharedPreferences("tv",0);
-  screen=new Screen();setContentView(screen);
+  updates=new Updates(this);screen=new Screen();setContentView(screen);
  }
  boolean allowed(){return checkSelfPermission(READ)==0;}
  protected void onResume(){
   super.onResume();active=true;
   if(!allowed()&&!asked){asked=true;requestPermissions(new String[]{READ},1);}
   if(last==0||SystemClock.elapsedRealtime()-last>7200000)refresh();
+  else watch();
   timer.post(tick);
  }
  protected void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
  protected void onDestroy(){io.shutdownNow();super.onDestroy();}
- protected void onNewIntent(Intent i){row=col=0;screen.invalidate();}
+ protected void onNewIntent(Intent i){row=col=0;repaint();}
  public void onRequestPermissionsResult(int n,String[] p,int[] g){if(allowed())refresh();}
+ int generation;
+ void watch(){
+  int token=++generation;
+  if(!allowed()||!prefs.getBoolean("watch",true)){publish(4,new Row());return;}
+  io.execute(()->{
+   Row next=new Row();
+   Set<String> seen=new HashSet<>();
+   try(Cursor c=getContentResolver().query(Uri.parse("content://android.media.tv/watch_next_program"),
+    new String[]{"package_name","title","poster_art_uri","intent_uri","last_engagement_time_utc_millis","last_playback_position_millis","duration_millis","watch_next_type","browsable"},null,null,"last_engagement_time_utc_millis DESC")){
+    while(c.moveToNext()){
+     int src=Arrays.asList(PK).indexOf(c.getString(0));
+     if(src<0||c.isNull(1)||c.isNull(3)||(!c.isNull(8)&&c.getInt(8)==0))continue;
+     int kind=c.getInt(7);
+     if(kind!=0&&kind!=1)continue;
+     if(!seen.add(src+" "+c.getString(3)))continue;
+     Card item=new Card(c.getString(1),c.getString(2),c.getString(3));
+     item.source=src;
+     if(c.getLong(6)>0)item.progress=Math.min(1f,(float)c.getLong(5)/c.getLong(6));
+     next.add(item);
+    }
+    runOnUiThread(()->{
+     if(token!=generation||isDestroyed())return;
+     Row old=rows[4];
+     for(Card item:next)for(Card prior:old)
+      if(item.link.equals(prior.link)&&Objects.equals(item.url,prior.url))item.image=prior.image;
+     if(row==5&&old.offset+col<old.size()){
+      String link=old.get(old.offset+col).link;
+      for(int i=0;i<next.size();i++)if(next.get(i).link.equals(link)){
+       next.offset=Math.max(0,i-col);col=i-next.offset;break;
+      }
+     }
+     publish(4,next);
+    });
+   }catch(Exception e){Log.w("MojeTV","Watch "+e.getClass());}
+  });
+ }
  void refresh(){
+  watch();
   last=SystemClock.elapsedRealtime();
   if(allowed())io.execute(()->{
    Row[] data={new Row(),new Row(),new Row()};
@@ -74,10 +114,13 @@ public class Main extends Activity {
  }
  void publish(int r,Row list){
   runOnUiThread(()->{
-   if(isDestroyed()||(r==3&&!prefs.getBoolean("ct",true)))return;
+   if(isDestroyed()||(r==3&&!list.isEmpty()&&!prefs.getBoolean("ct",true)))return;
    Log.i("MojeTV","row "+r+" count "+list.size());
    rows[r]=list;
-   if(row==r+1)col=Math.min(col,Math.max(0,list.size()-1));
+   if(row==r+1){
+    if(list.isEmpty())row=col=0;
+    else col=Math.min(col,list.size()-1-list.offset);
+   }
    repaint();
   });
  }
@@ -131,20 +174,34 @@ public class Main extends Activity {
   });
  }
  Set<Card> loading=Collections.newSetFromMap(new WeakHashMap<Card,Boolean>());
- int page(){return row>=3?2:0;}
+ // Stable row IDs keep focus on the same service as other rows load.
+ ArrayList<Integer> order(){
+  ArrayList<Integer> ids=new ArrayList<>();
+  ids.add(0);
+  for(int id:new int[]{5,1,2,3,4})if(!rows[id-1].isEmpty())ids.add(id);
+  ids.add(6);return ids;
+ }
+ int[] visible(){
+  ArrayList<Integer> ids=order();
+  int n=ids.size()-2;
+  int i=Math.max(0,Math.min(n-1,ids.indexOf(row)-1));
+  int start=Math.min(i/2*2,Math.max(0,n-2));
+  return new int[]{n>0?ids.get(start+1)-1:-1,n>1?ids.get(start+2)-1:-1};
+ }
  void repaint(){
-  for(int r=page();r<page()+2;r++){
+  for(int r:visible()){
+   if(r<0)continue;
    Row a=rows[r];for(int i=a.offset;i<Math.min(a.size(),a.offset+4);i++)load(a.get(i),r);
   }
   screen.invalidate();
  }
  void move(int dy,int dx){
   if(dy!=0){
-   row=Math.max(0,Math.min(5,row+dy));
-   while(row>0&&row<5&&rows[row-1].isEmpty())row+=dy;
-   if(row>0&&row<5)col=Math.min(col,rows[row-1].size()-1-rows[row-1].offset);
+   ArrayList<Integer> ids=order();
+   row=ids.get(Math.max(0,Math.min(ids.size()-1,ids.indexOf(row)+dy)));
+   if(row>0&&row<6)col=Math.min(col,rows[row-1].size()-1-rows[row-1].offset);
   }else if(row==0)col=Math.min(3,Math.max(0,col+dx));
-  else if(row<5){
+  else if(row<6){
    Row a=rows[row-1];int pos=a.offset+col+dx;
    if(pos>=0&&pos<a.size()){
     a.offset=Math.max(pos-3,Math.min(a.offset,pos));col=pos-a.offset;
@@ -158,27 +215,30 @@ public class Main extends Activity {
  }
  void options(){
   boolean ct=prefs.getBoolean("ct",true);
-  new AlertDialog.Builder(this).setTitle("Moje televize").setItems(new String[]{"Nastavení Android TV","Obnovit nabídku",(ct?"Skrýt":"Zobrazit")+" tipy ČT","Oprávnění aplikace"},(d,i)->{
+  new AlertDialog.Builder(this).setTitle("Moje televize "+updates.current.versionName).setItems(new String[]{"Nastavení Android TV","Obnovit nabídku",(ct?"Skrýt":"Zobrazit")+" tipy ČT","Oprávnění aplikace",(prefs.getBoolean("watch",true)?"Skrýt":"Zobrazit")+" pokračování ve sledování","Aktualizace přes GitHub"},(d,i)->{
    if(i==0)startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
    if(i==1)refresh();
-   if(i==2){prefs.edit().putBoolean("ct",!ct).apply();rows[3]=new Row();refresh();repaint();}
+   if(i==2){prefs.edit().putBoolean("ct",!ct).apply();publish(3,new Row());refresh();repaint();}
+   if(i==5)updates.menu();
+   if(i==4){prefs.edit().putBoolean("watch",!prefs.getBoolean("watch",true)).apply();watch();}
    if(i==3)startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
   }).show();
  }
  void choose(){
-  if(row==5){options();return;}
+  if(row==6){options();return;}
   if(row==0){open(col);return;}
   int r=row-1;Row a=rows[r];if(a.size()<=col+a.offset)return;
   Card card=a.get(col+a.offset);
-  if(r==3){
+  if(r==4)r=card.source;
+  if(r==3&&card.link==null){
    new AlertDialog.Builder(this).setTitle(card.title).setMessage("Tip z webu ČT. V aplikaci iVysílání vyhledejte pořad podle názvu.").setPositiveButton("Otevřít iVysílání",(d,i)->open(3)).setNegativeButton("Zpět",null).show();return;
   }
   try{
    Intent link=Intent.parseUri(card.link,Intent.URI_INTENT_SCHEME);
    link.setSelector(null);link.setPackage(PK[r]);link.setFlags(0);
    if(link.getComponent()!=null&&!PK[r].equals(link.getComponent().getPackageName()))throw new SecurityException();
-   startActivity(link);
-  }catch(Exception e){open(r);}
+   startActivity(link);Log.i("MojeTV","Opened source "+r+" row "+row);
+  }catch(Exception e){Log.w("MojeTV","Fallback "+r);open(r);}
  }
  public boolean onKeyDown(int k,KeyEvent e){
   switch(k){
@@ -217,6 +277,14 @@ public class Main extends Activity {
    }
    p.setShader(new LinearGradient(0,y+65,0,y+184,0,0xf0030614,Shader.TileMode.CLAMP));
    c.drawRoundRect(x,y,x+334,y+184,14,14,p);p.setShader(null);
+   if(item.source>=0){
+    box(x+10,y+10,134,32,9,0xe0081427,0xe0081427);
+    text(NAME[item.source],x+77,y+33,18,white,true,true);
+    if(item.progress>0){
+     box(x+15,y+172,304,5,2,0x88ffffff,0x88ffffff);
+     box(x+15,y+172,304*item.progress,5,2,0xff75e4ef,0xff75e4ef);
+    }
+   }
    android.text.TextPaint tp=new android.text.TextPaint(1);tp.setTypeface(Typeface.DEFAULT_BOLD);tp.setTextSize(23);tp.setColor(white);
    String label=android.text.TextUtils.ellipsize(item.title,tp,304,android.text.TextUtils.TruncateAt.END).toString();
    text(label,x+15,y+162,23,white,false,true);
@@ -226,6 +294,7 @@ public class Main extends Activity {
    box(0,0,1600,900,0,0xff060f21,0xff194463);
    box(96,53,43,29,5,0xff86e5f4,0xff86e5f4);box(99,56,37,23,3,0xff09172b,0xff09172b);
    box(107,86,21,3,1,0xff86e5f4,0xff86e5f4);text("Televize",159,80,31,white,false,true);
+   if(updates.ready!=null)text("Aktualizace "+updates.ready.version+" v Nastavení",560,78,23,0xff75e4ef,false,true);
    Locale cs=new Locale("cs","CZ");Date now=new Date();
    text(new SimpleDateFormat("EEEE d. MMMM",cs).format(now),1232,78,24,dim,true,false);
    text(new SimpleDateFormat("HH:mm",cs).format(now),1440,82,42,white,true,false);
@@ -236,13 +305,16 @@ public class Main extends Activity {
     else text(i==0?"Lepší.TV":i==1?"NETFLIX":"iVysílání",x+167,210,49,i==1?0xffff1123:white,true,true);
     if(row==0&&col==i)ring(x,130,334,126);
    }
-   for(int r=page();r<page()+2;r++){
-    Row list=rows[r];int y=346+262*(r%2);
-    if(r==3&&!prefs.getBoolean("ct",true))continue;
-    box(96,y-50,6,27,3,ACC[r],ACC[r]);text(NAME[r],115,y-27,26,white,false,true);
-    text(r==3?"Tipy z webu ČT":"Doporučení",335,y-27,22,dim,false,false);
-    if(list.isEmpty())text(!allowed()&&r!=3?"Povolte čtení TV programu v nastavení aplikace.":"Nabídka zatím není k dispozici",100,y+80,24,dim,false,false);
-    else{
+   int[] shown=visible();
+   if(shown[0]<0)text(allowed()?"Čekám na nabídku pořadů":"Povolte čtení TV programu v nastavení aplikace.",96,390,25,dim,false,false);
+   for(int slot=0;slot<2;slot++){
+    int r=shown[slot];if(r<0)continue;
+    Row list=rows[r];int y=346+262*slot;
+    int accent=r==4?0xff75e4ef:ACC[r];
+    box(96,y-50,6,27,3,accent,accent);
+    text(r==4?"Pokračovat ve sledování":NAME[r],115,y-27,26,white,false,true);
+    if(r!=4)text(r==3?"Tipy z webu ČT":"Doporučení",335,y-27,22,dim,false,false);
+    {
      text((list.offset+1)+"–"+Math.min(list.size(),list.offset+4)+" / "+list.size(),1430,y-27,21,dim,true,false);
      for(int i=0;i<4&&i+list.offset<list.size();i++){
       int x=96+i*358;tile(list.get(i+list.offset),x,y,r);
@@ -252,9 +324,9 @@ public class Main extends Activity {
    }
    box(0,819,1600,81,0,0xff081426,0xff081426);
    box(96,836,190,45,22,0xff23354c,0xff23354c);text("⚙  Nastavení",191,866,22,white,true,false);
-   if(row==5)ring(96,836,190,45);
+   if(row==6)ring(96,836,190,45);
    String hint="↑ ↓  Řádky      ← →  Výběr      OK  Otevřít";
-   if(row>0&&row<5){Row list=rows[row-1];if(list.size()>list.offset+col)hint=list.get(list.offset+col).title;}
+   if(row>0&&row<6){Row list=rows[row-1];if(list.size()>list.offset+col)hint=list.get(list.offset+col).title;}
    c.clipRect(320,822,1504,899);text(hint,335,868,24,dim,false,false);c.restore();
   }
  }

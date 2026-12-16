@@ -1,11 +1,11 @@
 # Moje televize
 
 ![Android TV 9+](https://img.shields.io/badge/Android_TV-9%2B-23744b)
-![Verze 0.2](https://img.shields.io/badge/verze-0.2-1657a5)
+![Verze 0.4](https://img.shields.io/badge/verze-0.4-1657a5)
 
 **Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři velké dlaždice a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
 
-**[Stáhnout podepsané APK 0.2](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.2.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
+**[Stáhnout podepsané APK 0.4](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.4.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
 
 ![Domovská obrazovka se čtyřmi aplikacemi a nabídkou Lepší.TV a Netflixu](docs/MojeTV-1.png)
 
@@ -15,6 +15,23 @@
 - **Klidná obrazovka.** Launcher nepřidává reklamy, nepřehrává videoukázky a nevyžaduje vlastní účet. Obsah nabídek určují jednotlivé služby.
 - **Vhodné i pro starší box.** Aplikace načítá náhledy pro viditelné karty na pozadí. Při jednom měření po procházení obou obrazovek na Xiaomi Mi Box S s 2 GB RAM zabírala přibližně 14 MiB paměti (PSS). Spotřeba se mění podle načtených obrázků.
 - **Původní ovladač stačí.** Rozhraní je v češtině, včetně data, hodin a nápovědy. Při nastavení jako výchozí launcher se zobrazí po startu i po stisknutí Domů.
+
+## Aktualizace přes Wi-Fi bez ADB
+
+Od verze 0.4 (kód 5) launcher při otevřené ploše kontroluje jednou za 24 hodin [update.json](update.json) na GitHubu. Kontrola je standardně zapnutá. Během přehrávání v jiné aplikaci launcher novou kontrolu nespouští. Po chybě připojení zkusí automatickou kontrolu nejdříve za hodinu.
+
+1. Pro okamžitou kontrolu zvolte **Nastavení → Aktualizace přes GitHub → Zkontrolovat nyní**. Ve stejném dialogu můžete automatické kontroly vypnout.
+2. Pokud je k dispozici novější verze, stáhne se do dočasného úložiště. Launcher porovná SHA-256, balíček, verzi a podpisový certifikát. Při neshodě instalaci nenabídne.
+3. Zvolte **Instalovat** nebo **Později**. Při prvním použití může Android vyžadovat povolení instalace z tohoto zdroje pro Moji televizi. Po povolení se vraťte a spusťte kontrolu znovu.
+4. Aktualizaci potvrďte v systémovém instalátoru. Android TV 9 a 10 vyžadují součinnost uživatele. Původní aplikaci neodinstalovávejte. Po instalaci stiskněte Domů.
+
+Kontrola a stahování kontaktují GitHub přes HTTPS. Launcher neposílá na GitHub seznam pořadů. Vlastní sestavení s jiným klíčem odmítne oficiální aktualizaci.
+
+## Pokračovat ve sledování
+
+Pokud aplikace poskytují rozkoukané pořady nebo další epizody přes Android TV Watch Next, uvidíte je v prvním řádku pod dlaždicemi. Po návratu se seznam obnoví. Posun přehrávání se ukáže, pokud služba poskytne délku a uloženou pozici. Řádek s běžnými doporučeními může zůstat prázdný i při dostupném pokračování.
+
+Na sdílené TV mohou být viditelné položky z jiného profilu. V nabídce Nastavení můžete pokračování skrýt. Přehrávání a věková omezení řídí příslušná aplikace.
 
 ## Odkud pocházejí doporučení
 
@@ -27,7 +44,7 @@
 
 ![Druhá dvojice řádků s nabídkou HBO Max a webovými tipy ČT](docs/MojeTV-2.png)
 
-Oba snímky pocházejí přímo z Xiaomi Mi Box S. Nabídka se mění podle času, regionu, profilu a verze aplikace. Čísla ukazují jeden konkrétní test.
+Oba snímky ukazují původní rozložení 0.2 a pocházejí přímo z Xiaomi Mi Box S. Nabídka se mění podle času, regionu, profilu a verze aplikace. Čísla ukazují jeden konkrétní test.
 
 U prvních tří služeb launcher předá odkaz vybrané aplikaci. Když se jej nepodaří otevřít, zkusí spustit aplikaci samotnou. Ověřili jsme přiřazení všech 74 odkazů k příslušným aplikacím. Přehrání každého titulu jsme netestovali.
 
@@ -50,7 +67,7 @@ V nastavení lze otevřít systémové nastavení Android TV, obnovit nabídku, 
 
 Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
 
-1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.2 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
+1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.4 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
 2. Stáhněte APK z odkazu nahoře a otevřete jej ve správci souborů na TV. Případné povolení instalace z tohoto zdroje můžete poté opět vypnout. Alternativou je instalace přes ADB popsaná níže.
 3. Otevřete **Moje televize** ze seznamu aplikací. Povolte čtení televizního programu. Bez něj můžete spouštět aplikace, ale systémové řádky mohou být prázdné.
 4. Vyzkoušejte šipky, OK a návrat z aplikací. Teprve poté případně nastavte Moji televizi jako výchozí.
@@ -62,11 +79,11 @@ S připojeným a autorizovaným boxem spusťte v kořeni staženého projektu n�
 ```bash
 sha256sum -c SHA256SUMS
 adb devices
-adb install -r apk/MojeTV-0.2.apk
+adb install -r apk/MojeTV-0.4.apk
 adb shell am start -n cz.domaci.televize/.Main
 ```
 
-Otisk SHA-256 podpisového certifikátu verze 0.2 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
+Otisk SHA-256 podpisového certifikátu verze 0.4 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
 
 ### Tlačítko Domů a automatický start
 
@@ -111,7 +128,7 @@ Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastave
 
 Launcher čte nabídky ze systémové databáze Android TV. Přes internet načítá obrázky poskytovatelů a při zapnutých tipech ČT veřejnou stránku iVysílání. Nežádá přihlašovací údaje ke službám a neobsahuje vlastní analytiku. Kód aplikace je v [Main.java](Main.java), oprávnění v [manifestu](AndroidManifest.xml).
 
-**0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
+**0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
 
 ## Autoři a poděkování
 

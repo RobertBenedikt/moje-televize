@@ -14,3 +14,4 @@ obj/
 build/
 local.properties
 .idea/
+!apk/MojeTV-0.4.apk
