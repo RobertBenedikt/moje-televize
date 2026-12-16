@@ -35,17 +35,17 @@ public class Main extends Activity {
  long last;
  boolean active,asked;
  SharedPreferences prefs;
- Updates updates;
+ Updates updates; Saver saver;
  Handler timer=new Handler(Looper.getMainLooper());
  Runnable tick=new Runnable(){public void run(){
   screen.invalidate();
   if(SystemClock.elapsedRealtime()-last>7200000)refresh();
-  updates.check(false);
+  if(!saver.showing())updates.check(false);
   timer.postDelayed(this,30000);
  }};
  public void onCreate(Bundle state){
   super.onCreate(state);prefs=getSharedPreferences("tv",0);
-  updates=new Updates(this);screen=new Screen();setContentView(screen);
+  updates=new Updates(this);screen=new Screen();setContentView(screen);saver=new Saver(this);
  }
  boolean allowed(){return checkSelfPermission(READ)==0;}
  protected void onResume(){
@@ -53,11 +53,11 @@ public class Main extends Activity {
   if(!allowed()&&!asked){asked=true;requestPermissions(new String[]{READ},1);}
   if(last==0||SystemClock.elapsedRealtime()-last>7200000)refresh();
   else watch();
-  timer.post(tick);
+  timer.post(tick);saver.arm();
  }
- protected void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
+ protected void onPause(){active=false;saver.hide();timer.removeCallbacks(tick);super.onPause();}
  protected void onDestroy(){io.shutdownNow();super.onDestroy();}
- protected void onNewIntent(Intent i){row=col=0;repaint();}
+ protected void onNewIntent(Intent i){saver.hide();row=col=0;repaint();}
  public void onRequestPermissionsResult(int n,String[] p,int[] g){if(allowed())refresh();}
  int generation;
  void watch(){
@@ -215,11 +215,12 @@ public class Main extends Activity {
  }
  void options(){
   boolean ct=prefs.getBoolean("ct",true);
-  new AlertDialog.Builder(this).setTitle("Moje televize "+updates.current.versionName).setItems(new String[]{"Nastavení Android TV","Obnovit nabídku",(ct?"Skrýt":"Zobrazit")+" tipy ČT","Oprávnění aplikace",(prefs.getBoolean("watch",true)?"Skrýt":"Zobrazit")+" pokračování ve sledování","Aktualizace přes GitHub"},(d,i)->{
+  new AlertDialog.Builder(this).setTitle("Moje televize "+updates.current.versionName).setItems(new String[]{"Nastavení Android TV","Obnovit nabídku",(ct?"Skrýt":"Zobrazit")+" tipy ČT","Oprávnění aplikace",(prefs.getBoolean("watch",true)?"Skrýt":"Zobrazit")+" pokračování ve sledování","Aktualizace přes GitHub","Spořič obrazovky"},(d,i)->{
    if(i==0)startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
    if(i==1)refresh();
    if(i==2){prefs.edit().putBoolean("ct",!ct).apply();publish(3,new Row());refresh();repaint();}
    if(i==5)updates.menu();
+   if(i==6)saver.menu();
    if(i==4){prefs.edit().putBoolean("watch",!prefs.getBoolean("watch",true)).apply();watch();}
    if(i==3)startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
   }).show();
@@ -240,6 +241,9 @@ public class Main extends Activity {
    startActivity(link);Log.i("MojeTV","Opened source "+r+" row "+row);
   }catch(Exception e){Log.w("MojeTV","Fallback "+r);open(r);}
  }
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(saver!=null&&focus)saver.arm();}
+ public void onUserInteraction(){super.onUserInteraction();if(saver!=null)saver.arm();}
+ public boolean dispatchKeyEvent(KeyEvent e){if(saver!=null&&saver.consume(e))return true;return super.dispatchKeyEvent(e);}
  public boolean onKeyDown(int k,KeyEvent e){
   switch(k){
    case 19:move(-1,0);break; case 20:move(1,0);break;

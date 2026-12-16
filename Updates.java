@@ -87,7 +87,7 @@ final class Updates {
      busy=false;if(a.isDestroyed())return;
      prefs.edit().putLong("checked."+current.getLongVersionCode(),System.currentTimeMillis()).apply();
      ready=newer?r:null;a.screen.invalidate();
-     if(!a.active)return;
+     if(!a.active||a.saver.showing())return;
      if(newer)offer(r);else if(notify)toast("Používáte aktuální verzi "+current.versionName);
     });
    }catch(Exception e){

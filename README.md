@@ -1,11 +1,11 @@
 # Moje televize
 
 ![Android TV 9+](https://img.shields.io/badge/Android_TV-9%2B-23744b)
-![Verze 0.4](https://img.shields.io/badge/verze-0.4-1657a5)
+![Verze 0.5](https://img.shields.io/badge/verze-0.5-1657a5)
 
 **Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři velké dlaždice a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
 
-**[Stáhnout podepsané APK 0.4](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.4.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
+**[Stáhnout podepsané APK 0.5](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.5.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
 
 ![Domovská obrazovka se čtyřmi aplikacemi a nabídkou Lepší.TV a Netflixu](docs/MojeTV-1.png)
 
@@ -16,9 +16,22 @@
 - **Vhodné i pro starší box.** Aplikace načítá náhledy pro viditelné karty na pozadí. Při jednom měření po procházení obou obrazovek na Xiaomi Mi Box S s 2 GB RAM zabírala přibližně 14 MiB paměti (PSS). Spotřeba se mění podle načtených obrázků.
 - **Původní ovladač stačí.** Rozhraní je v češtině, včetně data, hodin a nápovědy. Při nastavení jako výchozí launcher se zobrazí po startu i po stisknutí Domů.
 
+## Spořič s hodinami a počasím
+
+![Spořič na Xiaomi Mi Boxu s ukázkou počasí pro Prahu](docs/sporic.png)
+
+V nabídce **Nastavení → Spořič obrazovky** zvolte **Spustit náhled**. Běžné tlačítko ovladače vrátí domovskou obrazovku. Blok s časem se každou minutu pomalu přesune. Čas a české datum vycházejí z nastavení TV.
+
+- **Lokalita počasí** – napište jméno obce, potvrďte hledání na klávesnici a vyberte výsledek podle kraje a země. Výchozí lokalitou je Praha. Každá TV má vlastní nastavení.
+- **Nečinnost na ploše** – výchozí jsou 2 minuty. Lze vybrat 1, 2, 3, 5, 10, 15, 20 či 30 minut nebo časovač vypnout. Platí jen při zobrazení launcheru. Při sledování jiné aplikace časovač neběží.
+- **Jas spořiče** – upraví intenzitu kresby na černém pozadí od 25 do 100 %, standardně 85 %. Nastavení podsvícení TV se nemění.
+- **Systémový spořič Android TV** – pokud chcete nahradit i Google Backdrop, zvolte v systému Android TV spořič **Moje televize – hodiny**. Pokud se otevřou jen hlavní nastavení, přejděte do předvoleb zařízení a vyhledejte spořič obrazovky. Systém má vlastní časový limit, který může nastat dříve. Launcher nemění systémové časy ani nebrání uspání.
+
+Zdrojem počasí je [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), místopis pochází z [GeoNames](https://www.geonames.org/). Aplikace převádí kódy počasí na český popis a ikony a zaokrouhluje teplotu na celé stupně. Při hledání odešle zadaný název, pro počasí souřadnice zvolené obce zaokrouhlené na dvě desetinná místa. Nevyžaduje oprávnění k poloze. Během zobrazení obnovuje údaje po 30 minutách. Po hodině označí starší údaj a po dvou hodinách ho skryje. Hodiny fungují i offline.
+
 ## Aktualizace přes Wi-Fi bez ADB
 
-Od verze 0.4 (kód 6) launcher při otevřené ploše kontroluje jednou za 24 hodin [update.json](update.json) na GitHubu. Kontrola je standardně zapnutá. Během přehrávání v jiné aplikaci launcher novou kontrolu nespouští. Po chybě připojení zkusí automatickou kontrolu nejdříve za hodinu.
+Od verze 0.4 launcher při otevřené ploše kontroluje jednou za 24 hodin [update.json](update.json) na GitHubu. Kontrola je standardně zapnutá. Během přehrávání v jiné aplikaci launcher novou kontrolu nespouští. Po chybě připojení zkusí automatickou kontrolu nejdříve za hodinu.
 
 1. Pro okamžitou kontrolu zvolte **Nastavení → Aktualizace přes GitHub → Zkontrolovat nyní**. Ve stejném dialogu můžete automatické kontroly vypnout.
 2. Pokud je k dispozici novější verze, stáhne se do dočasného úložiště. Launcher porovná SHA-256, balíček, verzi a podpisový certifikát. Při neshodě instalaci nenabídne.
@@ -67,7 +80,7 @@ V nastavení lze otevřít systémové nastavení Android TV, obnovit nabídku, 
 
 Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
 
-1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.4 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
+1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.5 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
 2. Stáhněte APK z odkazu nahoře a otevřete jej ve správci souborů na TV. Případné povolení instalace z tohoto zdroje můžete poté opět vypnout. Alternativou je instalace přes ADB popsaná níže.
 3. Otevřete **Moje televize** ze seznamu aplikací. Povolte čtení televizního programu. Bez něj můžete spouštět aplikace, ale systémové řádky mohou být prázdné.
 4. Vyzkoušejte šipky, OK a návrat z aplikací. Teprve poté případně nastavte Moji televizi jako výchozí.
@@ -79,11 +92,11 @@ S připojeným a autorizovaným boxem spusťte v kořeni staženého projektu n�
 ```bash
 sha256sum -c SHA256SUMS
 adb devices
-adb install -r apk/MojeTV-0.4.apk
+adb install -r apk/MojeTV-0.5.apk
 adb shell am start -n cz.domaci.televize/.Main
 ```
 
-Otisk SHA-256 podpisového certifikátu verze 0.4 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
+Otisk SHA-256 podpisového certifikátu verze 0.5 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
 
 ### Tlačítko Domů a automatický start
 
@@ -128,7 +141,7 @@ Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastave
 
 Launcher čte nabídky ze systémové databáze Android TV. Přes internet načítá obrázky poskytovatelů a při zapnutých tipech ČT veřejnou stránku iVysílání. Nežádá přihlašovací údaje ke službám a neobsahuje vlastní analytiku. Kód aplikace je v [Main.java](Main.java), oprávnění v [manifestu](AndroidManifest.xml).
 
-**0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
+**0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
 
 ## Autoři a poděkování
 
