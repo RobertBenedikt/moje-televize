@@ -20,7 +20,7 @@ final class Updates {
  static final String AUTH="cz.domaci.televize.update";
  static final Uri URI=Uri.parse("content://"+AUTH+"/MojeTV.apk");
  static final String MIME="application/vnd.android.package-archive";
- static final int FLAGS=PackageManager.GET_SIGNING_CERTIFICATES;
+ static final int FLAGS=PackageManager.GET_SIGNING_CERTIFICATES|PackageManager.GET_SIGNATURES;
  static File file(Context c){return new File(c.getCacheDir(),"verified.apk");}
  final Main a;
  final SharedPreferences prefs;
@@ -69,7 +69,7 @@ final class Updates {
     Release r=new Release(new JSONObject(new String(a.fetch(BASE+"update.json",16384),"UTF-8")));
     boolean newer=r.code>current.getLongVersionCode();
     if(newer){
-     byte[] bytes=a.fetch(BASE+"apk/MojeTV-"+r.version+".apk",16*1024*1024);
+     byte[] bytes=a.fetch(BASE+"apk/MojeTV-"+r.version+".apk?sha256="+r.hash,16*1024*1024);
      if(!hash(bytes).equals(r.hash))throw new SecurityException("digest");
      File tmp=File.createTempFile("candidate",".apk",a.getCacheDir());
      try{

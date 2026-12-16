@@ -18,7 +18,7 @@
 
 ## Aktualizace přes Wi-Fi bez ADB
 
-Od verze 0.4 (kód 5) launcher při otevřené ploše kontroluje jednou za 24 hodin [update.json](update.json) na GitHubu. Kontrola je standardně zapnutá. Během přehrávání v jiné aplikaci launcher novou kontrolu nespouští. Po chybě připojení zkusí automatickou kontrolu nejdříve za hodinu.
+Od verze 0.4 (kód 6) launcher při otevřené ploše kontroluje jednou za 24 hodin [update.json](update.json) na GitHubu. Kontrola je standardně zapnutá. Během přehrávání v jiné aplikaci launcher novou kontrolu nespouští. Po chybě připojení zkusí automatickou kontrolu nejdříve za hodinu.
 
 1. Pro okamžitou kontrolu zvolte **Nastavení → Aktualizace přes GitHub → Zkontrolovat nyní**. Ve stejném dialogu můžete automatické kontroly vypnout.
 2. Pokud je k dispozici novější verze, stáhne se do dočasného úložiště. Launcher porovná SHA-256, balíček, verzi a podpisový certifikát. Při neshodě instalaci nenabídne.

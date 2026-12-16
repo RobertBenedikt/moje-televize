@@ -44,7 +44,7 @@ Po úpravách ověřte start bez oprávnění i s ním, pohyb mezi řádky, výb
 
 Kontrolu a předání souboru instalátoru zajišťuje `Updates.java`. Pro vlastní distribuci změňte konstantu BASE na vlastní adresu HTTPS ještě před sestavením. Používejte stále stejný soukromý klíč, nezveřejňujte jej.
 
-1. V manifestu zvyšte versionCode nad 5 a nastavte nový versionName (například 0.5). Kód verze 4 byl vyhrazen pro testovací sestavení.
+1. V manifestu zvyšte versionCode nad 6 a nastavte nový versionName (například 0.5). Kódy 4 a 5 jsou vyhrazené pro předchozí sestavení.
 2. Sestavte APK, ověřte podpis a uložte výsledek pod novým názvem, například `apk/MojeTV-0.5.apk`. Předchozí soubor nepřepisujte.
 3. Do .gitignore přidejte výjimku pro nový soubor, aktualizujte SHA256SUMS a nastavte v update.json shodné versionCode, versionName a sha256. Hash počítejte z podepsaného APK. Velikost APK má limit 16 MiB.
 4. Publikujte všechny soubory jedním commitem do main. Ověřte stažení přes raw.githubusercontent.com a ruční kontrolu z televizoru. Změny se mohou v mezipaměti GitHubu projevit se zpožděním.
