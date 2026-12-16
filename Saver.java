@@ -139,7 +139,7 @@ public final class Saver {
   public void onDreamingStarted(){super.onDreamingStarted();clock.begin();}
   public void onDreamingStopped(){clock.stop();super.onDreamingStopped();}
  }
- static class Clock extends View implements Runnable{
+ static class Clock extends FrameLayout implements Runnable{
   static final ExecutorService net=Executors.newSingleThreadExecutor();
   final SharedPreferences p;
   final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -149,10 +149,55 @@ public final class Saver {
   final int[][] pos={{0,0},{-204,-78},{176,68},{194,-76},{-160,72}};
   boolean running,busy;
   long retry;
-  int index; float dx,dy; android.animation.ValueAnimator drift;
-  Clock(Context c){super(c);p=c.getSharedPreferences("tv",0);setBackgroundColor(Color.BLACK);}
-  void begin(){stop();running=true;index=0;dx=dy=0;run();}
-  void stop(){running=false;removeCallbacks(this);if(drift!=null)drift.cancel();}
+  int index;
+  final View face;
+  long started,duration;
+  float fromX,fromY,toX,toY;
+  // Render the changing content separately from the stationary black background.
+  Clock(Context c){
+   super(c);p=c.getSharedPreferences("tv",0);setBackgroundColor(Color.BLACK);
+   face=new View(c){
+    @Override protected void onDraw(Canvas canvas){drawFace(canvas);}
+   };
+   addView(face,new FrameLayout.LayoutParams(1,1,Gravity.CENTER));
+  }
+  @Override protected void onMeasure(int w,int h){
+   FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)face.getLayoutParams();
+   lp.width=Math.round(MeasureSpec.getSize(w)*1100f/1600);
+   lp.height=Math.round(MeasureSpec.getSize(h)*580f/900);
+   super.onMeasure(w,h);
+  }
+  void begin(){
+   stop();running=true;index=0;
+   face.setTranslationX(0);face.setTranslationY(0);run();
+  }
+  void stop(){
+   running=false;removeCallbacks(this);removeCallbacks(step);
+   face.setLayerType(View.LAYER_TYPE_NONE,null);
+  }
+  // Sample elapsed time, not frame count. A slow TV can skip intermediate frames.
+  final Runnable step=new Runnable(){
+   public void run(){
+    if(!running)return;
+    long elapsed=SystemClock.uptimeMillis()-started;
+    float t=duration<=0?1f:Math.min(1f,elapsed/(float)duration);
+    float eased=t*t*(3-2*t);
+    face.setTranslationX(Math.round(fromX+(toX-fromX)*eased));
+    face.setTranslationY(Math.round(fromY+(toY-fromY)*eased));
+    if(t<1)postDelayed(this,Math.min(50L,duration-elapsed));
+    else face.setLayerType(View.LAYER_TYPE_NONE,null);
+   }
+  };
+  void moveTo(int[] dest){
+   removeCallbacks(step);
+   fromX=face.getTranslationX();fromY=face.getTranslationY();
+   toX=dest[0]*getWidth()/1600f;toY=dest[1]*getHeight()/900f;
+   float scale=android.provider.Settings.Global.getFloat(getContext().getContentResolver(),
+     android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,1f);
+   duration=Math.min(30000L,Math.round(14000f*scale));
+   if(duration>0)face.setLayerType(isHardwareAccelerated()?View.LAYER_TYPE_HARDWARE:View.LAYER_TYPE_SOFTWARE,null);
+   started=SystemClock.uptimeMillis();step.run();
+  }
   protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
   public void run(){
    if(!running)return;
@@ -167,20 +212,13 @@ public final class Saver {
       w.getDouble("temperature_2m");w.getInt("weather_code");w.getInt("is_day");
       post(()->{
        if(point.equals(p.getString("point","50.09,14.42")))p.edit().putString("weather",w.toString()).putLong("fetched",System.currentTimeMillis()).apply();
-       busy=false;invalidate();
+       busy=false;face.invalidate();
       });
-     }catch(Exception e){post(()->{busy=false;retry=SystemClock.elapsedRealtime()+300000;invalidate();});}
+     }catch(Exception e){post(()->{busy=false;retry=SystemClock.elapsedRealtime()+300000;face.invalidate();});}
     });
    }
-   invalidate();postDelayed(this,60000-now%60000+50);
-   if(index++>0){
-    int[] dest=pos[(index-1)%pos.length];
-    float x=dx,y=dy;
-    drift=android.animation.ValueAnimator.ofFloat(0,1);
-    drift.setDuration(14000);
-    drift.addUpdateListener(v->{float f=(float)v.getAnimatedValue();dx=x+(dest[0]-x)*f;dy=y+(dest[1]-y)*f;invalidate();});
-    drift.start();
-   }
+   face.invalidate();postDelayed(this,60000-now%60000+50);
+   if(index++>0)moveTo(pos[(index-1)%pos.length]);
   }
   void color(int c){ink.setColor(c);ink.setAlpha(p.getInt("light",85)*255/100);}
   void label(Canvas c,String s,float x,float y,float size,int col,boolean center,float max){
@@ -230,8 +268,8 @@ public final class Saver {
    }
    c.restore();
   }
-  protected void onDraw(Canvas c){
-   c.save();c.scale(getWidth()/1600f,getHeight()/900f);c.translate(dx,dy);
+  void drawFace(Canvas c){
+   c.save();c.scale(getWidth()/1600f,getHeight()/900f);c.translate(-250,-160);
    int white=0xffe6edf2,dim=0xffb3c9d8;
    Date now=new Date();TimeZone tz=TimeZone.getDefault();date.setTimeZone(tz);hour.setTimeZone(tz);minute.setTimeZone(tz);
    String d=date.format(now);
