@@ -5,7 +5,7 @@ import android.content.*;
 import android.content.pm.*;
 import android.database.Cursor;
 import android.graphics.*;
-import android.net.Uri;
+import android.net.*;
 import android.os.*;
 import android.view.*;
 import android.widget.Toast;
@@ -24,7 +24,7 @@ public class Main extends Activity {
  static final String READ="android.permission.READ_TV_LISTINGS";
  static class Card {
   String title,url,link; int source=-1; float progress;
-  volatile Bitmap image;
+  volatile Bitmap image; int failures; long retryAt; boolean loading;
   Card(String t,String u,String l){title=t;url=u;link=l;}
  }
  static class Row extends ArrayList<Card>{int offset;}
@@ -36,6 +36,43 @@ public class Main extends Activity {
  boolean active,asked;
  SharedPreferences prefs;
  Updates updates; Saver saver;
+ PosterCache cache;
+ ConnectivityManager cm;
+ boolean pendingRefresh,offlineAtStart;
+ Network network;
+ final Runnable restore=()->{
+  if(isDestroyed())return;
+  if(!active){pendingRefresh=true;return;}
+  Log.i("MojeTV","network refresh");
+  refresh();
+ };
+ final ConnectivityManager.NetworkCallback changes=new ConnectivityManager.NetworkCallback(){
+  public void onAvailable(Network n){
+   if(isDestroyed()||n.equals(network))return;
+   network=n;offlineAtStart=true;
+   scheduleRestore(3000);
+  }
+  public void onLost(Network n){
+   if(n.equals(network)){network=null;offlineAtStart=true;timer.removeCallbacks(restore);}
+  }
+  public void onCapabilitiesChanged(Network n,NetworkCapabilities caps){
+   if(n.equals(network)&&offlineAtStart&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)){
+    offlineAtStart=false;scheduleRestore(1200);
+   }
+  }
+ };
+ void scheduleRestore(long delay){
+  timer.removeCallbacks(restore);timer.postDelayed(restore,delay);
+ }
+ void listen(){
+  cm=getSystemService(ConnectivityManager.class);
+  try{
+   network=cm.getActiveNetwork();
+   NetworkCapabilities caps=network==null?null:cm.getNetworkCapabilities(network);
+   offlineAtStart=caps==null||!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+   cm.registerDefaultNetworkCallback(changes,timer);
+  }catch(RuntimeException e){Log.w("MojeTV","No network callback");}
+ }
  Handler timer=new Handler(Looper.getMainLooper());
  Runnable tick=new Runnable(){public void run(){
   screen.invalidate();
@@ -45,18 +82,21 @@ public class Main extends Activity {
  }};
  public void onCreate(Bundle state){
   super.onCreate(state);prefs=getSharedPreferences("tv",0);
-  updates=new Updates(this);screen=new Screen();setContentView(screen);saver=new Saver(this);
+  cache=new PosterCache(getCacheDir());listen();updates=new Updates(this);screen=new Screen();setContentView(screen);saver=new Saver(this);
  }
  boolean allowed(){return checkSelfPermission(READ)==0;}
  protected void onResume(){
   super.onResume();active=true;
   if(!allowed()&&!asked){asked=true;requestPermissions(new String[]{READ},1);}
-  if(last==0||SystemClock.elapsedRealtime()-last>7200000)refresh();
+  if(pendingRefresh||last==0||SystemClock.elapsedRealtime()-last>7200000)refresh();
   else watch();
-  timer.post(tick);saver.arm();
+  timer.post(tick);saver.arm();repaint();
  }
  protected void onPause(){active=false;saver.hide();timer.removeCallbacks(tick);super.onPause();}
- protected void onDestroy(){io.shutdownNow();super.onDestroy();}
+ protected void onDestroy(){
+  try{cm.unregisterNetworkCallback(changes);}catch(RuntimeException ignored){}
+  timer.removeCallbacksAndMessages(null);io.shutdownNow();super.onDestroy();
+ }
  protected void onNewIntent(Intent i){saver.hide();row=col=0;repaint();}
  public void onRequestPermissionsResult(int n,String[] p,int[] g){if(allowed())refresh();}
  int generation;
@@ -95,7 +135,10 @@ public class Main extends Activity {
    }catch(Exception e){Log.w("MojeTV","Watch "+e.getClass());}
   });
  }
+ int refreshId;
  void refresh(){
+  pendingRefresh=false;
+  int id=++refreshId;
   watch();
   last=SystemClock.elapsedRealtime();
   if(allowed())io.execute(()->{
@@ -107,15 +150,22 @@ public class Main extends Activity {
      if(r<0||r>=3||c.isNull(1)||c.isNull(3))continue;
      data[r].add(new Card(c.getString(1),c.getString(2),c.getString(3)));
     }
-    for(int r=0;r<3;r++)publish(r,data[r]);
+    runOnUiThread(()->{if(id==refreshId)for(int r=0;r<3;r++)publish(r,data[r]);});
    }catch(Exception e){Log.w("MojeTV","TV "+e.getClass());}
   });
-  if(prefs.getBoolean("ct",true))io.execute(this::ct);
+  if(prefs.getBoolean("ct",true))io.execute(()->ct(id,0));
  }
  void publish(int r,Row list){
   runOnUiThread(()->{
    if(isDestroyed()||(r==3&&!list.isEmpty()&&!prefs.getBoolean("ct",true)))return;
    Log.i("MojeTV","row "+r+" count "+list.size());
+   Row previous=rows[r];
+   if(r!=4&&row==r+1&&previous.offset+col<previous.size()){
+    Card focus=previous.get(previous.offset+col);
+    for(int i=0;i<list.size();i++)if(Objects.equals(focus.link,list.get(i).link)&&focus.title.equals(list.get(i).title)){
+     list.offset=Math.max(0,i-col);col=i-list.offset;break;
+    }
+   }
    rows[r]=list;
    if(row==r+1){
     if(list.isEmpty())row=col=0;
@@ -143,7 +193,7 @@ public class Main extends Activity {
    }
   }finally{if(h!=null)h.disconnect();}
  }
- void ct(){
+ void ct(int id,int attempt){
   try{
    String html=new String(fetch("https://www.ceskatelevize.cz/ivysilani/",4000000),"UTF-8");
    int start=html.indexOf("iVysílání doporučuje</h2>");
@@ -156,24 +206,53 @@ public class Main extends Activity {
     if(t.find()&&img.find())cards.add(new Card(android.text.Html.fromHtml(t.group(1),0).toString(),img.group(1).replace("&amp;","&"),null));
     if(cards.size()==12)break;
    }
-   publish(3,cards);
-  }catch(Exception e){Log.w("MojeTV","CT "+e.getClass());}
+   runOnUiThread(()->{if(id==refreshId&&!cards.isEmpty())publish(3,cards);});
+  }catch(Exception e){Log.w("MojeTV","CT "+e.getClass());
+   if(attempt<3)timer.postDelayed(()->{
+    if(!isDestroyed()&&id==refreshId&&prefs.getBoolean("ct",true)){
+     if(active)io.execute(()->ct(id,attempt+1));else pendingRefresh=true;
+    }
+   },5000L<<attempt);}
  }
+ static Bitmap decode(byte[] bytes){
+  if(bytes==null)return null;
+  BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+  BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);
+  if(o.outWidth<=0||o.outHeight<=0)return null;
+  o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>800)o.inSampleSize*=2;
+  o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.RGB_565;
+  return BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);
+ }
+ final Runnable retryImages=()->{if(active&&!isDestroyed())repaint();};
  void load(Card card,int r){
-  if(card.url==null||card.image!=null||!loading.add(card))return;
+  if(!active||card.url==null||card.image!=null||card.loading||SystemClock.elapsedRealtime()<card.retryAt)return;
+  card.loading=true;
   io.execute(()->{
    try{
-    byte[] bytes=fetch(card.url,4500000);
-    BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
-    BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);
-    o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>800)o.inSampleSize*=2;
-    o.inJustDecodeBounds=false;o.inPreferredConfig=Bitmap.Config.RGB_565;
-    card.image=BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);
-    if(card.image!=null){Log.i("MojeTV","image "+r);screen.postInvalidate();}
-   }catch(Exception e){Log.w("MojeTV","image fail "+r+" "+e.getClass());}
+    byte[] bytes=cache.read(card.url);
+    Bitmap image=decode(bytes);
+    if(image!=null)Log.i("MojeTV","poster disk row="+r);
+    else{
+     if(bytes!=null)cache.remove(card.url);
+     bytes=fetch(card.url,PosterCache.MAX_IMAGE);
+     image=decode(bytes);
+     if(image==null)throw new IOException();
+     boolean stored=cache.put(card.url,bytes);
+     Log.i("MojeTV","poster fetched row="+r+" stored="+stored);
+    }
+    card.image=image;screen.postInvalidate();
+   }catch(Exception e){
+    runOnUiThread(()->{
+     if(isDestroyed())return;
+     card.loading=false;
+     long delay=Math.min(300000L,3000L<<Math.min(7,card.failures++));
+     card.retryAt=SystemClock.elapsedRealtime()+delay;
+     Log.w("MojeTV","poster retry row="+r+" delay="+delay);
+     timer.postDelayed(retryImages,delay+50);
+    });
+   }
   });
  }
- Set<Card> loading=Collections.newSetFromMap(new WeakHashMap<Card,Boolean>());
  // Stable row IDs keep focus on the same service as other rows load.
  ArrayList<Integer> order(){
   ArrayList<Integer> ids=new ArrayList<>();

@@ -1,11 +1,11 @@
 # Moje televize
 
 ![Android TV 9+](https://img.shields.io/badge/Android_TV-9%2B-23744b)
-![Verze 0.5](https://img.shields.io/badge/verze-0.5-1657a5)
+![Verze 0.6](https://img.shields.io/badge/verze-0.6-1657a5)
 
 **Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři velké dlaždice a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
 
-**[Stáhnout podepsané APK 0.5](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.5.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
+**[Stáhnout podepsané APK 0.6](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.6.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
 
 ![Domovská obrazovka se čtyřmi aplikacemi a nabídkou Lepší.TV a Netflixu](docs/MojeTV-1.png)
 
@@ -15,6 +15,15 @@
 - **Klidná obrazovka.** Launcher nepřidává reklamy, nepřehrává videoukázky a nevyžaduje vlastní účet. Obsah nabídek určují jednotlivé služby.
 - **Vhodné i pro starší box.** Aplikace načítá náhledy pro viditelné karty na pozadí. Při jednom měření po procházení obou obrazovek na Xiaomi Mi Box S s 2 GB RAM zabírala přibližně 14 MiB paměti (PSS). Spotřeba se mění podle načtených obrázků.
 - **Původní ovladač stačí.** Rozhraní je v češtině, včetně data, hodin a nápovědy. Při nastavení jako výchozí launcher se zobrazí po startu i po stisknutí Domů.
+
+## Když se Wi-Fi připojí později než televize
+
+Od verze 0.6 se už zobrazené obrázky čtou z místní mezipaměti, pokud je systém dosud nesmazal a adresa obrázku zůstala stejná. Po připojení k síti se načte čerstvá nabídka. Pokud mezitím sledujete pořad, obnova počká na návrat na plochu.
+
+- Viditelné karty po chybě zkusí obrázek stáhnout znovu za 3, 6, 12 a dále dvojnásobek sekund až po interval 5 minut. Nabídka ČT se při chybě zkusí načíst znovu za 5, 10 a 20 sekund.
+- Složka obrázků má limit 30 MB. Přednost mají naposledy použité obrázky. Poškozený obrázek se při dalším načtení zahodí a stáhne znovu.
+- Soukromá mezipaměť aplikace může obsahovat i náhledy rozkoukaných pořadů. Vymazat ji lze v nastavení Android TV u aplikace Moje televize volbou **Vymazat mezipaměť**. Další načtení potom vyžaduje síť.
+- Oprávnění ACCESS_NETWORK_STATE slouží ke sledování dostupnosti připojení. Launcher nemění nastavení Wi-Fi.
 
 ## Spořič s hodinami a počasím
 
@@ -80,7 +89,7 @@ V nastavení lze otevřít systémové nastavení Android TV, obnovit nabídku, 
 
 Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
 
-1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.5 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
+1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.6 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
 2. Stáhněte APK z odkazu nahoře a otevřete jej ve správci souborů na TV. Případné povolení instalace z tohoto zdroje můžete poté opět vypnout. Alternativou je instalace přes ADB popsaná níže.
 3. Otevřete **Moje televize** ze seznamu aplikací. Povolte čtení televizního programu. Bez něj můžete spouštět aplikace, ale systémové řádky mohou být prázdné.
 4. Vyzkoušejte šipky, OK a návrat z aplikací. Teprve poté případně nastavte Moji televizi jako výchozí.
@@ -92,11 +101,11 @@ S připojeným a autorizovaným boxem spusťte v kořeni staženého projektu n�
 ```bash
 sha256sum -c SHA256SUMS
 adb devices
-adb install -r apk/MojeTV-0.5.apk
+adb install -r apk/MojeTV-0.6.apk
 adb shell am start -n cz.domaci.televize/.Main
 ```
 
-Otisk SHA-256 podpisového certifikátu verze 0.5 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
+Otisk SHA-256 podpisového certifikátu verze 0.6 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
 
 ### Tlačítko Domů a automatický start
 
@@ -141,7 +150,7 @@ Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastave
 
 Launcher čte nabídky ze systémové databáze Android TV. Přes internet načítá obrázky poskytovatelů a při zapnutých tipech ČT veřejnou stránku iVysílání. Nežádá přihlašovací údaje ke službám a neobsahuje vlastní analytiku. Kód aplikace je v [Main.java](Main.java), oprávnění v [manifestu](AndroidManifest.xml).
 
-**0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
+**0.6** obnovuje nabídku po připojení k síti, opakuje stahování a ukládá náhledy na disk. **0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
 
 ## Autoři a poděkování
 

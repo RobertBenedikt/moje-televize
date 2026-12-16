@@ -41,11 +41,23 @@ Výsledkem je `build/MojeTV.apk`. Vlastní klíč znamená jiný podpis. Vlastn�
 
 Po úpravách ověřte start bez oprávnění i s ním, pohyb mezi řádky, výběr pořadu, nabídku ČT, návrat z Nastavení tlačítkem Domů a start po restartu. Vyzkoušejte i výpadek sítě.
 
+## Kontrola mezipaměti
+
+Z kořene projektu spusťte test v JDK 21. Test v dočasné složce ověří limit 30 MB, pořadí vyřazení, opětovné načtení a odmítnutí prázdných či příliš velkých souborů.
+
+```bash
+mkdir -p build/test
+javac -d build/test PosterCache.java tests/CacheTest.java
+java -ea -cp build/test cz.domaci.televize.CacheTest
+```
+
+Po prvním naplnění karet restartujte TV. V `adb logcat -d -s MojeTV:I` označuje `poster disk` úspěšné načtení z disku, `poster fetched` nové načtení a `network refresh` obnovu po změně sítě. Aplikace do těchto hlášení nevypisuje názvy pořadů ani adresy obrázků.
+
 ## Vydání aktualizace
 
 Kontrolu a předání souboru instalátoru zajišťuje `Updates.java`. Pro vlastní distribuci změňte konstantu BASE na vlastní adresu HTTPS ještě před sestavením. Používejte stále stejný soukromý klíč, nezveřejňujte jej.
 
-1. V manifestu zvyšte versionCode nad 7 a nastavte nový versionName (například 0.6). Kódy 4 a 5 jsou vyhrazené pro předchozí sestavení.
-2. Sestavte APK, ověřte podpis a uložte výsledek pod novým názvem, například `apk/MojeTV-0.6.apk`. Předchozí soubor nepřepisujte.
+1. V manifestu zvyšte versionCode nad 8 a nastavte nový versionName (například 0.7). Kódy 4 a 5 jsou vyhrazené pro předchozí sestavení.
+2. Sestavte APK, ověřte podpis a uložte výsledek pod novým názvem, například `apk/MojeTV-0.7.apk`. Předchozí soubor nepřepisujte.
 3. Do .gitignore přidejte výjimku pro nový soubor, aktualizujte SHA256SUMS a nastavte v update.json shodné versionCode, versionName a sha256. Hash počítejte z podepsaného APK. Velikost APK má limit 16 MiB.
 4. Publikujte všechny soubory jedním commitem do main. Ověřte stažení přes raw.githubusercontent.com a ruční kontrolu z televizoru. Změny se mohou v mezipaměti GitHubu projevit se zpožděním.
