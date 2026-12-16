@@ -1,0 +1,16 @@
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+pass
+.env*
+*.idsig
+*.class
+*.dex
+*.apk
+!apk/MojeTV-0.2.apk
+obj/
+build/
+local.properties
+.idea/

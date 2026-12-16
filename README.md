@@ -1,2 +1,127 @@
-# moje-televize
-Moje televize – český launcher pro Android TV bez vlastních reklam. Lepší.TV, Netflix, HBO Max a ČT iVysílání na jedné obrazovce. Ovládání šipkami, doporučení pořadů a podpora tlačítka Domů.
+# Moje televize
+
+![Android TV 9+](https://img.shields.io/badge/Android_TV-9%2B-23744b)
+![Verze 0.2](https://img.shields.io/badge/verze-0.2-1657a5)
+
+**Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři velké dlaždice a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
+
+**[Stáhnout podepsané APK 0.2](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.2.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
+
+![Domovská obrazovka se čtyřmi aplikacemi a nabídkou Lepší.TV a Netflixu](docs/MojeTV-1.png)
+
+## Proč Moje televize
+
+- **Stejné místo pro každou službu.** Dlaždice zůstávají nahoře i při procházení dalších řádků. Bílý rámeček vždy ukazuje, co otevře tlačítko OK.
+- **Klidná obrazovka.** Launcher nepřidává reklamy, nepřehrává videoukázky a nevyžaduje vlastní účet. Obsah nabídek určují jednotlivé služby.
+- **Vhodné i pro starší box.** Aplikace načítá náhledy pro viditelné karty na pozadí. Při jednom měření po procházení obou obrazovek na Xiaomi Mi Box S s 2 GB RAM zabírala přibližně 14 MiB paměti (PSS). Spotřeba se mění podle načtených obrázků.
+- **Původní ovladač stačí.** Rozhraní je v češtině, včetně data, hodin a nápovědy. Při nastavení jako výchozí launcher se zobrazí po startu i po stisknutí Domů.
+
+## Odkud pocházejí doporučení
+
+| Služba | Zdroj nabídky | Počet při testu |
+| --- | --- | ---: |
+| Lepší.TV | Kanál aplikace v Android TV | 49 |
+| Netflix | Kanál aplikace v Android TV | 15 |
+| HBO Max | Kanál aplikace v Android TV | 10 |
+| ČT iVysílání | Veřejná sekce [iVysílání doporučuje](https://www.ceskatelevize.cz/ivysilani/) | 3 |
+
+![Druhá dvojice řádků s nabídkou HBO Max a webovými tipy ČT](docs/MojeTV-2.png)
+
+Oba snímky pocházejí přímo z Xiaomi Mi Box S. Nabídka se mění podle času, regionu, profilu a verze aplikace. Čísla ukazují jeden konkrétní test.
+
+U prvních tří služeb launcher předá odkaz vybrané aplikaci. Když se jej nepodaří otevřít, zkusí spustit aplikaci samotnou. Ověřili jsme přiřazení všech 74 odkazů k příslušným aplikacím. Přehrání každého titulu jsme netestovali.
+
+**U ČT** se zobrazí název pořadu a tlačítko pro otevření iVysílání. Titul je potřeba vyhledat ručně. Řádek můžete v nastavení skrýt. Při změně struktury webu může přestat fungovat, ostatní tři služby na něm nezávisí.
+
+## Ovládání
+
+| Tlačítko | Funkce |
+| --- | --- |
+| ← → | Výběr aplikace nebo dalšího pořadu v řádku |
+| ↑ ↓ | Přechod mezi aplikacemi, nabídkami a nastavením. Prázdné řádky se přeskakují. |
+| OK | Spuštění aplikace, otevření pořadu nebo potvrzení volby |
+| Zpět | Z nabídky pořadů se vrátíte na první dlaždici. |
+| Domů | Po nastavení výchozí obrazovky otevře Moji televizi. |
+| Menu | Otevře nastavení. Stejná nabídka je dostupná pod posledním řádkem. |
+
+V nastavení lze otevřít systémové nastavení Android TV, obnovit nabídku, skrýt či zobrazit tipy ČT a spravovat oprávnění. Aplikace kontroluje stáří nabídky při návratu a během zobrazení. Po dvou hodinách ji znovu načte.
+
+## Instalace
+
+Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
+
+1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.2 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
+2. Stáhněte APK z odkazu nahoře a otevřete jej ve správci souborů na TV. Případné povolení instalace z tohoto zdroje můžete poté opět vypnout. Alternativou je instalace přes ADB popsaná níže.
+3. Otevřete **Moje televize** ze seznamu aplikací. Povolte čtení televizního programu. Bez něj můžete spouštět aplikace, ale systémové řádky mohou být prázdné.
+4. Vyzkoušejte šipky, OK a návrat z aplikací. Teprve poté případně nastavte Moji televizi jako výchozí.
+
+### Instalace přes ADB
+
+S připojeným a autorizovaným boxem spusťte v kořeni staženého projektu následující příkazy. První příkaz ověří soubor na Linuxu. Pokud máte připojeno více zařízení, zvolte správné pomocí `adb -s SERIAL`.
+
+```bash
+sha256sum -c SHA256SUMS
+adb devices
+adb install -r apk/MojeTV-0.2.apk
+adb shell am start -n cz.domaci.televize/.Main
+```
+
+Otisk SHA-256 podpisového certifikátu verze 0.2 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
+
+### Tlačítko Domů a automatický start
+
+Pokud systém nabízí výběr domovské aplikace, zvolte Moje televize. Přes ADB lze nejprve ověřit spuštění a potom nastavit výchozí obrazovku.
+
+```bash
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n cz.domaci.televize/.Home
+adb shell cmd package set-home-activity --user 0 cz.domaci.televize/.Home
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+```
+
+Výsledkem má být `cz.domaci.televize/.Home`. Na testovaném Mi Boxu měl Google launcher vyšší prioritu i po hlášení `Success`.
+
+**Pouze pro stejnou konfiguraci Mi Boxu** s výsledkem `com.google.android.tvlauncher/.MainActivity`, fungující Moje televize a dostupným ADB pro návrat jsme použili následující vratné vypnutí původního launcheru. V jiném prostředí tento krok vynechte. Původní launcher neodinstalovávejte.
+
+```bash
+adb shell pm disable-user --user 0 com.google.android.tvlauncher
+adb shell input keyevent 3
+```
+
+Zkontrolujte obrazovku. Na testovaném boxu jsme ověřili návrat z Nastavení a automatické spuštění po restartu. Pokud obrazovka nenaběhne, hned obnovte původní launcher.
+
+### Návrat k původní obrazovce
+
+**Než odeberete Moji televizi, obnovte funkční domovskou obrazovku.** Pro výše uvedený Mi Box použijte následující postup.
+
+```bash
+adb shell pm enable --user 0 com.google.android.tvlauncher
+adb shell cmd package set-home-activity --user 0 com.google.android.tvlauncher/.MainActivity
+adb shell input keyevent 3
+```
+
+Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastavení. Po dokončení práce vypněte nepotřebné ladění.
+
+## Když se doporučení nezobrazují
+
+- **Chybí všechny tři systémové řádky.** Zkontrolujte oprávnění ke čtení TV programu v nastavení aplikace a vyberte Obnovit nabídku.
+- **Chybí jen jedna služba.** Otevřete její aplikaci, ověřte profil a vraťte se na plochu. Poskytovatel musí zveřejnit položky v Android TV.
+- **Chybí obrázky nebo tipy ČT.** Zkontrolujte připojení k internetu. Načítání může ovlivnit i změna webu nebo nedostupná adresa obrázku.
+
+## Soukromí a vývoj
+
+Launcher čte nabídky ze systémové databáze Android TV. Přes internet načítá obrázky poskytovatelů a při zapnutých tipech ČT veřejnou stránku iVysílání. Nežádá přihlašovací údaje ke službám a neobsahuje vlastní analytiku. Kód aplikace je v [Main.java](Main.java), oprávnění v [manifestu](AndroidManifest.xml).
+
+**0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
+
+## Autoři a poděkování
+
+![Developed with OpenAI Codex](https://img.shields.io/badge/Developed_with-OpenAI_Codex-412991?logo=openai&logoColor=white)
+
+**Robert Benedikt** · Nezávislý komunitní projekt.
+
+- **Robert Benedikt** – tvůrce a správce projektu, požadavky, návrh ovládání a ověření při běžném používání.
+- **OpenAI Codex (GPT-6)** – návrh rozhraní, implementace, sestavení aplikace, testování na zařízení a dokumentace.
+
+*Projekt vznikl ve spolupráci Roberta Benedikta a OpenAI Codex.*
+
+Moje televize je nezávislá na uvedených službách. Názvy, značky a náhledy pořadů patří příslušným vlastníkům.
