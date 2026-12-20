@@ -1,13 +1,19 @@
 # Moje televize
 
 ![Android TV 9+](https://img.shields.io/badge/Android_TV-9%2B-23744b)
-![Verze 0.7](https://img.shields.io/badge/verze-0.7-1657a5)
+![Verze 0.8](https://img.shields.io/badge/verze-0.8-1657a5)
 
-**Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři velké dlaždice a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
+**Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři nebo pět velkých dlaždic a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
 
-**[Stáhnout podepsané APK 0.7](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.7.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
+**[Stáhnout podepsané APK 0.8](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.8.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
 
-![Domovská obrazovka se čtyřmi aplikacemi a nabídkou Lepší.TV a Netflixu](docs/MojeTV-1.png)
+![Moje televize 0.8 se zvýrazněnou pátou dlaždicí Přehraj.to](docs/tile-0.8.jpg)
+
+## Přehraj.to v nové verzi 0.8
+
+Nainstalujte [Přehraj.to pro Android TV](https://play.google.com/store/apps/details?id=to.prehraj.app) a stiskněte **Domů**. Vedle iVysílání se automaticky objeví pátá dlaždice. Z první dlaždice k ní přejdete čtyřmi stisky **→**. Tlačítkem **OK** otevřete Přehraj.to a přihlásíte se přímo v aplikaci. Na televizích bez Přehraj.to zůstávají čtyři širší dlaždice.
+
+**Kde najdu rozkoukané pořady?** V Přehraj.to otevřete **Sledovat znovu**. Launcher umí načíst doporučení i pokračování, pokud je služba předá systému Android TV. Při testu Přehraj.to 1.0.75 na obou zařízeních po přihlášení neposkytlo ani jeden typ záznamu. Prázdné řádky se automaticky skryjí.
 
 ## Proč Moje televize
 
@@ -59,20 +65,21 @@ Na sdílené TV mohou být viditelné položky z jiného profilu. V nabídce Nas
 
 ## Odkud pocházejí doporučení
 
-| Služba | Zdroj nabídky | Počet při testu |
+| Služba | Zdroj nabídky | Počet při testu na Xiaomi TV |
 | --- | --- | ---: |
-| Lepší.TV | Kanál aplikace v Android TV | 49 |
+| Lepší.TV | Kanál aplikace v Android TV | 50 |
 | Netflix | Kanál aplikace v Android TV | 15 |
-| HBO Max | Kanál aplikace v Android TV | 10 |
+| HBO Max | Kanál aplikace v Android TV | 0 |
 | ČT iVysílání | Veřejná sekce [iVysílání doporučuje](https://www.ceskatelevize.cz/ivysilani/) | 3 |
+| Přehraj.to | Kanál aplikace v Android TV | 0 |
 
-![Druhá dvojice řádků s nabídkou HBO Max a webovými tipy ČT](docs/MojeTV-2.png)
+![Výběr pořadu v řádku ČT pod nabídkou Netflixu, nahoře zůstává všech pět dlaždic](docs/rows-0.8.jpg)
 
-Oba snímky ukazují původní rozložení 0.2 a pocházejí přímo z Xiaomi Mi Box S. Nabídka se mění podle času, regionu, profilu a verze aplikace. Čísla ukazují jeden konkrétní test.
+Oba snímky plochy pocházejí z verze 0.8 na Xiaomi TV s Android TV 10. Řádek **Pokračovat ve sledování** je na nich skrytý. Počty zachycují jednu kontrolu nabídky. Liší se podle zařízení, profilu, regionu a verze aplikace.
 
-U prvních tří služeb launcher předá odkaz vybrané aplikaci. Když se jej nepodaří otevřít, zkusí spustit aplikaci samotnou. Ověřili jsme přiřazení všech 74 odkazů k příslušným aplikacím. Přehrání každého titulu jsme netestovali.
+U systémových doporučení launcher předá odkaz příslušné aplikaci. Když se odkaz nepodaří otevřít, zkusí spustit aplikaci samotnou.
 
-**U ČT** se zobrazí název pořadu a tlačítko pro otevření iVysílání. Titul je potřeba vyhledat ručně. Řádek můžete v nastavení skrýt. Při změně struktury webu může přestat fungovat, ostatní tři služby na něm nezávisí.
+**U ČT** se zobrazí název pořadu a tlačítko pro otevření iVysílání. Titul je potřeba vyhledat ručně. Řádek můžete v nastavení skrýt. Při změně struktury webu může přestat fungovat, ostatní služby na něm nezávisí.
 
 ## Ovládání
 
@@ -89,9 +96,9 @@ V nastavení lze otevřít systémové nastavení Android TV, obnovit nabídku, 
 
 ## Instalace
 
-Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
+Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9** a **Xiaomi MiTV-AESP0, Android TV 10**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
 
-1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.7 má čtyři pevné dlaždice. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
+1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.8 má čtyři pevné dlaždice a volitelnou pátou pro Přehraj.to. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
 2. Stáhněte APK z odkazu nahoře a otevřete jej ve správci souborů na TV. Případné povolení instalace z tohoto zdroje můžete poté opět vypnout. Alternativou je instalace přes ADB popsaná níže.
 3. Otevřete **Moje televize** ze seznamu aplikací. Povolte čtení televizního programu. Bez něj můžete spouštět aplikace, ale systémové řádky mohou být prázdné.
 4. Vyzkoušejte šipky, OK a návrat z aplikací. Teprve poté případně nastavte Moji televizi jako výchozí.
@@ -103,11 +110,11 @@ S připojeným a autorizovaným boxem spusťte v kořeni staženého projektu n�
 ```bash
 sha256sum -c SHA256SUMS
 adb devices
-adb install -r apk/MojeTV-0.7.apk
+adb install -r apk/MojeTV-0.8.apk
 adb shell am start -n cz.domaci.televize/.Main
 ```
 
-Otisk SHA-256 podpisového certifikátu verze 0.7 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
+Otisk SHA-256 podpisového certifikátu verze 0.8 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
 
 ### Tlačítko Domů a automatický start
 
@@ -144,7 +151,7 @@ Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastave
 
 ## Když se doporučení nezobrazují
 
-- **Chybí všechny tři systémové řádky.** Zkontrolujte oprávnění ke čtení TV programu v nastavení aplikace a vyberte Obnovit nabídku.
+- **Chybí všechny systémové řádky.** Zkontrolujte oprávnění ke čtení TV programu v nastavení aplikace a vyberte Obnovit nabídku.
 - **Chybí jen jedna služba.** Otevřete její aplikaci, ověřte profil a vraťte se na plochu. Poskytovatel musí zveřejnit položky v Android TV.
 - **Chybí obrázky nebo tipy ČT.** Zkontrolujte připojení k internetu. Načítání může ovlivnit i změna webu nebo nedostupná adresa obrázku.
 
@@ -152,7 +159,7 @@ Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastave
 
 Launcher čte nabídky ze systémové databáze Android TV. Přes internet načítá obrázky poskytovatelů a při zapnutých tipech ČT veřejnou stránku iVysílání. Nežádá přihlašovací údaje ke službám a neobsahuje vlastní analytiku. Kód aplikace je v [Main.java](Main.java), oprávnění v [manifestu](AndroidManifest.xml).
 
-**0.7** omezuje práci procesoru při pohybu hodin. **0.6** obnovuje nabídku po připojení k síti, opakuje stahování a ukládá náhledy na disk. **0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
+**0.8** přidává volitelnou dlaždici Přehraj.to. **0.7** omezuje práci procesoru při pohybu hodin. **0.6** obnovuje nabídku po připojení k síti, opakuje stahování a ukládá náhledy na disk. **0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
 
 ## Autoři a poděkování
 

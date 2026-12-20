@@ -18,9 +18,11 @@ import java.text.SimpleDateFormat;
 import javax.net.ssl.HttpsURLConnection;
 
 public class Main extends Activity {
- static final String[] PK={"cz.tvprogram.lepsitv","com.netflix.ninja","com.wbd.stream","cz.ceskatelevize.ivysilani.tvapp"};
- static final String[] NAME={"Lepší.TV","Netflix","HBO Max","ČT iVysílání"};
- static final int[] ACC={0xff39caff,0xffff424b,0xffae90ff,0xffff528c};
+ static final String[] PK={"cz.tvprogram.lepsitv","com.netflix.ninja","com.wbd.stream","cz.ceskatelevize.ivysilani.tvapp","to.prehraj.app"};
+ static final String[] NAME={"Lepší.TV","Netflix","HBO Max","ČT iVysílání","Přehraj.to"};
+ static final int[] ACC={0xff39caff,0xffff424b,0xffae90ff,0xffff528c,0xffff535c};
+ static final int WATCH=5, SETTINGS=7;
+ int appCount=4;
  static final String READ="android.permission.READ_TV_LISTINGS";
  static class Card {
   String title,url,link; int source=-1; float progress;
@@ -28,7 +30,7 @@ public class Main extends Activity {
   Card(String t,String u,String l){title=t;url=u;link=l;}
  }
  static class Row extends ArrayList<Card>{int offset;}
- Row[] rows={new Row(),new Row(),new Row(),new Row(),new Row()};
+ Row[] rows={new Row(),new Row(),new Row(),new Row(),new Row(),new Row()};
  ExecutorService io=Executors.newFixedThreadPool(3);
  Screen screen;
  int row=0,col=0;
@@ -87,6 +89,8 @@ public class Main extends Activity {
  boolean allowed(){return checkSelfPermission(READ)==0;}
  protected void onResume(){
   super.onResume();active=true;
+  int count=getPackageManager().getLeanbackLaunchIntentForPackage(PK[4])==null?4:5;
+  if(count!=appCount){appCount=count;pendingRefresh=true;if(row==0)col=Math.min(col,count-1);}
   if(!allowed()&&!asked){asked=true;requestPermissions(new String[]{READ},1);}
   if(pendingRefresh||last==0||SystemClock.elapsedRealtime()-last>7200000)refresh();
   else watch();
@@ -102,15 +106,16 @@ public class Main extends Activity {
  int generation;
  void watch(){
   int token=++generation;
-  if(!allowed()||!prefs.getBoolean("watch",true)){publish(4,new Row());return;}
+  if(!allowed()||!prefs.getBoolean("watch",true)){publish(WATCH,new Row());return;}
   io.execute(()->{
-   Row next=new Row();
+   Row next=new Row();int prehraj=0;
    Set<String> seen=new HashSet<>();
    try(Cursor c=getContentResolver().query(Uri.parse("content://android.media.tv/watch_next_program"),
     new String[]{"package_name","title","poster_art_uri","intent_uri","last_engagement_time_utc_millis","last_playback_position_millis","duration_millis","watch_next_type","browsable"},null,null,"last_engagement_time_utc_millis DESC")){
     while(c.moveToNext()){
      int src=Arrays.asList(PK).indexOf(c.getString(0));
-     if(src<0||c.isNull(1)||c.isNull(3)||(!c.isNull(8)&&c.getInt(8)==0))continue;
+     if(src==4)prehraj++;
+     if(src<0||src>=appCount||c.isNull(1)||c.isNull(3)||(!c.isNull(8)&&c.getInt(8)==0))continue;
      int kind=c.getInt(7);
      if(kind!=0&&kind!=1)continue;
      if(!seen.add(src+" "+c.getString(3)))continue;
@@ -119,18 +124,19 @@ public class Main extends Activity {
      if(c.getLong(6)>0)item.progress=Math.min(1f,(float)c.getLong(5)/c.getLong(6));
      next.add(item);
     }
+    Log.i("MojeTV","Prehraj Watch Next records="+prehraj);
     runOnUiThread(()->{
      if(token!=generation||isDestroyed())return;
-     Row old=rows[4];
+     Row old=rows[WATCH];
      for(Card item:next)for(Card prior:old)
       if(item.link.equals(prior.link)&&Objects.equals(item.url,prior.url))item.image=prior.image;
-     if(row==5&&old.offset+col<old.size()){
+     if(row==WATCH+1&&old.offset+col<old.size()){
       String link=old.get(old.offset+col).link;
       for(int i=0;i<next.size();i++)if(next.get(i).link.equals(link)){
        next.offset=Math.max(0,i-col);col=i-next.offset;break;
       }
      }
-     publish(4,next);
+     publish(WATCH,next);
     });
    }catch(Exception e){Log.w("MojeTV","Watch "+e.getClass());}
   });
@@ -142,15 +148,17 @@ public class Main extends Activity {
   watch();
   last=SystemClock.elapsedRealtime();
   if(allowed())io.execute(()->{
-   Row[] data={new Row(),new Row(),new Row()};
+   int prehraj=0;Row[] data={new Row(),new Row(),new Row(),null,new Row()};
    try(Cursor c=getContentResolver().query(Uri.parse("content://android.media.tv/preview_program"),
       new String[]{"package_name","title","poster_art_uri","intent_uri","weight"},null,null,"weight DESC")){
     while(c.moveToNext()){
      int r=Arrays.asList(PK).indexOf(c.getString(0));
-     if(r<0||r>=3||c.isNull(1)||c.isNull(3))continue;
+     if(r==4)prehraj++;
+     if(r<0||r==3||r>=appCount||c.isNull(1)||c.isNull(3))continue;
      data[r].add(new Card(c.getString(1),c.getString(2),c.getString(3)));
     }
-    runOnUiThread(()->{if(id==refreshId)for(int r=0;r<3;r++)publish(r,data[r]);});
+    Log.i("MojeTV","Prehraj preview records="+prehraj);
+    runOnUiThread(()->{if(id==refreshId)for(int r=0;r<data.length;r++)if(r!=3)publish(r,data[r]);});
    }catch(Exception e){Log.w("MojeTV","TV "+e.getClass());}
   });
   if(prefs.getBoolean("ct",true))io.execute(()->ct(id,0));
@@ -160,7 +168,7 @@ public class Main extends Activity {
    if(isDestroyed()||(r==3&&!list.isEmpty()&&!prefs.getBoolean("ct",true)))return;
    Log.i("MojeTV","row "+r+" count "+list.size());
    Row previous=rows[r];
-   if(r!=4&&row==r+1&&previous.offset+col<previous.size()){
+   if(r!=WATCH&&row==r+1&&previous.offset+col<previous.size()){
     Card focus=previous.get(previous.offset+col);
     for(int i=0;i<list.size();i++)if(Objects.equals(focus.link,list.get(i).link)&&focus.title.equals(list.get(i).title)){
      list.offset=Math.max(0,i-col);col=i-list.offset;break;
@@ -257,8 +265,8 @@ public class Main extends Activity {
  ArrayList<Integer> order(){
   ArrayList<Integer> ids=new ArrayList<>();
   ids.add(0);
-  for(int id:new int[]{5,1,2,3,4})if(!rows[id-1].isEmpty())ids.add(id);
-  ids.add(6);return ids;
+  for(int id:new int[]{WATCH+1,1,2,3,4,5})if(!rows[id-1].isEmpty())ids.add(id);
+  ids.add(SETTINGS);return ids;
  }
  int[] visible(){
   ArrayList<Integer> ids=order();
@@ -278,9 +286,10 @@ public class Main extends Activity {
   if(dy!=0){
    ArrayList<Integer> ids=order();
    row=ids.get(Math.max(0,Math.min(ids.size()-1,ids.indexOf(row)+dy)));
-   if(row>0&&row<6)col=Math.min(col,rows[row-1].size()-1-rows[row-1].offset);
-  }else if(row==0)col=Math.min(3,Math.max(0,col+dx));
-  else if(row<6){
+   if(row==0)col=Math.min(col,appCount-1);
+   if(row>0&&row<SETTINGS)col=Math.min(col,rows[row-1].size()-1-rows[row-1].offset);
+  }else if(row==0)col=Math.min(appCount-1,Math.max(0,col+dx));
+  else if(row<SETTINGS){
    Row a=rows[row-1];int pos=a.offset+col+dx;
    if(pos>=0&&pos<a.size()){
     a.offset=Math.max(pos-3,Math.min(a.offset,pos));col=pos-a.offset;
@@ -305,11 +314,11 @@ public class Main extends Activity {
   }).show();
  }
  void choose(){
-  if(row==6){options();return;}
+  if(row==SETTINGS){options();return;}
   if(row==0){open(col);return;}
   int r=row-1;Row a=rows[r];if(a.size()<=col+a.offset)return;
   Card card=a.get(col+a.offset);
-  if(r==4)r=card.source;
+  if(r==WATCH)r=card.source;
   if(r==3&&card.link==null){
    new AlertDialog.Builder(this).setTitle(card.title).setMessage("Tip z webu ČT. V aplikaci iVysílání vyhledejte pořad podle názvu.").setPositiveButton("Otevřít iVysílání",(d,i)->open(3)).setNegativeButton("Zpět",null).show();return;
   }
@@ -381,22 +390,23 @@ public class Main extends Activity {
    Locale cs=new Locale("cs","CZ");Date now=new Date();
    text(new SimpleDateFormat("EEEE d. MMMM",cs).format(now),1232,78,24,dim,true,false);
    text(new SimpleDateFormat("HH:mm",cs).format(now),1440,82,42,white,true,false);
-   int[] a={0xff0092d0,0xff221920,0xff4b239f,0xffea3366},b={0xff064392,0xff070709,0xff150d3c,0xffa10040};
-   for(int i=0;i<4;i++){
-    int x=96+358*i;box(x,130,334,126,19,a[i],b[i]);
-    if(i==2){text("HBO",x+167,174,26,white,true,true);text("max",x+167,228,70,white,true,true);}
-    else text(i==0?"Lepší.TV":i==1?"NETFLIX":"iVysílání",x+167,210,49,i==1?0xffff1123:white,true,true);
-    if(row==0&&col==i)ring(x,130,334,126);
+   int[] a={0xff0092d0,0xff221920,0xff4b239f,0xffea3366,0xffd92033},b={0xff064392,0xff070709,0xff150d3c,0xffa10040,0xff70081a};
+   int width=appCount==5?262:334;
+   for(int i=0;i<appCount;i++){
+    int x=96+(appCount==5?287:358)*i,mid=x+width/2;box(x,130,width,126,19,a[i],b[i]);
+    if(i==2){text("HBO",mid,174,26,white,true,true);text("max",mid,228,70,white,true,true);}
+    else text(i==0?"Lepší.TV":i==1?"NETFLIX":i==3?"iVysílání":"Přehraj.to",mid,appCount==5?207:210,appCount==5?41:49,i==1?0xffff1123:white,true,true);
+    if(row==0&&col==i)ring(x,130,width,126);
    }
    int[] shown=visible();
    if(shown[0]<0)text(allowed()?"Čekám na nabídku pořadů":"Povolte čtení TV programu v nastavení aplikace.",96,390,25,dim,false,false);
    for(int slot=0;slot<2;slot++){
     int r=shown[slot];if(r<0)continue;
     Row list=rows[r];int y=346+262*slot;
-    int accent=r==4?0xff75e4ef:ACC[r];
+    int accent=r==WATCH?0xff75e4ef:ACC[r];
     box(96,y-50,6,27,3,accent,accent);
-    text(r==4?"Pokračovat ve sledování":NAME[r],115,y-27,26,white,false,true);
-    if(r!=4)text(r==3?"Tipy z webu ČT":"Doporučení",335,y-27,22,dim,false,false);
+    text(r==WATCH?"Pokračovat ve sledování":NAME[r],115,y-27,26,white,false,true);
+    if(r!=WATCH)text(r==3?"Tipy z webu ČT":"Doporučení",335,y-27,22,dim,false,false);
     {
      text((list.offset+1)+"–"+Math.min(list.size(),list.offset+4)+" / "+list.size(),1430,y-27,21,dim,true,false);
      for(int i=0;i<4&&i+list.offset<list.size();i++){
@@ -407,9 +417,9 @@ public class Main extends Activity {
    }
    box(0,819,1600,81,0,0xff081426,0xff081426);
    box(96,836,190,45,22,0xff23354c,0xff23354c);text("⚙  Nastavení",191,866,22,white,true,false);
-   if(row==6)ring(96,836,190,45);
+   if(row==SETTINGS)ring(96,836,190,45);
    String hint="↑ ↓  Řádky      ← →  Výběr      OK  Otevřít";
-   if(row>0&&row<6){Row list=rows[row-1];if(list.size()>list.offset+col)hint=list.get(list.offset+col).title;}
+   if(row>0&&row<SETTINGS){Row list=rows[row-1];if(list.size()>list.offset+col)hint=list.get(list.offset+col).title;}
    c.clipRect(320,822,1504,899);text(hint,335,868,24,dim,false,false);c.restore();
   }
  }
