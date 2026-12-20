@@ -1,23 +1,29 @@
 # Moje televize
 
 ![Android TV 9+](https://img.shields.io/badge/Android_TV-9%2B-23744b)
-![Verze 0.8](https://img.shields.io/badge/verze-0.8-1657a5)
+![Verze 0.9](https://img.shields.io/badge/verze-0.9-1657a5)
 
-**Česká domovská obrazovka pro Android TV.** Po zapnutí máte před sebou čtyři nebo pět velkých dlaždic a tipy na pořady. Stisknutím OK na první dlaždici otevřete Lepší.TV. Šipkou dolů přejdete rovnou k nabídce pořadů.
+**Česká domovská obrazovka pro Android TV.** Zobrazuje jen podporované aplikace, které lze na dané televizi spustit. Šipkami vyberete službu, tlačítkem OK ji otevřete a šipkou dolů přejdete k pořadům.
 
-**[Stáhnout podepsané APK 0.8](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.8.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
+**[Stáhnout podepsané APK 0.9](https://github.com/RobertBenedikt/moje-televize/raw/refs/heads/main/apk/MojeTV-0.9.apk)** · [Instalace](#instalace) · [Ovládání](#ovládání) · [Vlastní sestavení](docs/build.md) · [Kontrolní součet](SHA256SUMS)
 
 ![Moje televize 0.8 se zvýrazněnou pátou dlaždicí Přehraj.to](docs/tile-0.8.jpg)
 
-## Přehraj.to v nové verzi 0.8
+## Automatické uspořádání ve verzi 0.9
 
-Nainstalujte [Přehraj.to pro Android TV](https://play.google.com/store/apps/details?id=to.prehraj.app) a stiskněte **Domů**. Vedle iVysílání se automaticky objeví pátá dlaždice. Z první dlaždice k ní přejdete čtyřmi stisky **→**. Tlačítkem **OK** otevřete Přehraj.to a přihlásíte se přímo v aplikaci. Na televizích bez Přehraj.to zůstávají čtyři širší dlaždice.
+Launcher kontroluje **Lepší.TV, Netflix, HBO Max, ČT iVysílání a Přehraj.to**. Když některou aplikaci vypnete nebo odinstalujete, zmizí její dlaždice, doporučení i položky v řádku Pokračovat ve sledování. Ostatní dlaždice se posunou doleva a zachovají si pořadí. Bez iVysílání se nenačítají ani webové tipy ČT.
+
+Po instalaci nebo opětovném zapnutí se služba vrátí automaticky. Kontrola probíhá při změně aplikací i při návratu na plochu. Každá televize má vlastní nabídku. Pokud není dostupná žádná podporovaná služba, tlačítko **OK** otevře nastavení. Odtud přejděte do **Nastavení Android TV → Aplikace**.
+
+## Přehraj.to
+
+Nainstalujte [Přehraj.to pro Android TV](https://play.google.com/store/apps/details?id=to.prehraj.app) a stiskněte **Domů**. Vyberte poslední dlaždici, potvrďte **OK** a přihlaste se přímo v Přehraj.to.
 
 **Kde najdu rozkoukané pořady?** V Přehraj.to otevřete **Sledovat znovu**. Launcher umí načíst doporučení i pokračování, pokud je služba předá systému Android TV. Při testu Přehraj.to 1.0.75 na obou zařízeních po přihlášení neposkytlo ani jeden typ záznamu. Prázdné řádky se automaticky skryjí.
 
 ## Proč Moje televize
 
-- **Stejné místo pro každou službu.** Dlaždice zůstávají nahoře i při procházení dalších řádků. Bílý rámeček vždy ukazuje, co otevře tlačítko OK.
+- **Stálé pořadí služeb.** Dlaždice zůstávají nahoře i při procházení dalších řádků. Bílý rámeček vždy ukazuje, co otevře tlačítko OK.
 - **Klidná obrazovka.** Launcher nepřidává reklamy, nepřehrává videoukázky a nevyžaduje vlastní účet. Obsah nabídek určují jednotlivé služby.
 - **Vhodné i pro starší box.** Aplikace načítá náhledy pro viditelné karty na pozadí. Při jednom měření po procházení obou obrazovek na Xiaomi Mi Box S s 2 GB RAM zabírala přibližně 14 MiB paměti (PSS). Spotřeba se mění podle načtených obrázků.
 - **Původní ovladač stačí.** Rozhraní je v češtině, včetně data, hodin a nápovědy. Při nastavení jako výchozí launcher se zobrazí po startu i po stisknutí Domů.
@@ -96,9 +102,9 @@ V nastavení lze otevřít systémové nastavení Android TV, obnovit nabídku, 
 
 ## Instalace
 
-Minimem je Android 9 (API 28). Testováno na **Xiaomi Mi Box S, MIBOX4, Android TV 9** a **Xiaomi MiTV-AESP0, Android TV 10**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
+Minimem je Android 9 (API 28). Verze 0.8 byla testována na **Xiaomi Mi Box S, MIBOX4, Android TV 9** a **Xiaomi MiTV-AESP0, Android TV 10**. Na dalších zařízeních se mohou možnosti volby domovské obrazovky a přístup ke kanálům lišit. Root na testovaném boxu nebyl potřeba.
 
-1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Verze 0.8 má čtyři pevné dlaždice a volitelnou pátou pro Přehraj.to. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
+1. Nainstalujte používané televizní aplikace, otevřete je a přihlaste se. Předplatné ani aplikace poskytovatelů nejsou součástí APK.
 2. Stáhněte APK z odkazu nahoře a otevřete jej ve správci souborů na TV. Případné povolení instalace z tohoto zdroje můžete poté opět vypnout. Alternativou je instalace přes ADB popsaná níže.
 3. Otevřete **Moje televize** ze seznamu aplikací. Povolte čtení televizního programu. Bez něj můžete spouštět aplikace, ale systémové řádky mohou být prázdné.
 4. Vyzkoušejte šipky, OK a návrat z aplikací. Teprve poté případně nastavte Moji televizi jako výchozí.
@@ -110,11 +116,11 @@ S připojeným a autorizovaným boxem spusťte v kořeni staženého projektu n�
 ```bash
 sha256sum -c SHA256SUMS
 adb devices
-adb install -r apk/MojeTV-0.8.apk
+adb install -r apk/MojeTV-0.9.apk
 adb shell am start -n cz.domaci.televize/.Main
 ```
 
-Otisk SHA-256 podpisového certifikátu verze 0.8 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
+Otisk SHA-256 podpisového certifikátu verze 0.9 je `12fa9d5c8116f7fba07847c3d671fb69cbc111c5e920f86a50361ebbb9c324b0`.
 
 ### Tlačítko Domů a automatický start
 
@@ -159,7 +165,7 @@ Až uvidíte původní plochu, můžete Moji televizi odinstalovat přes Nastave
 
 Launcher čte nabídky ze systémové databáze Android TV. Přes internet načítá obrázky poskytovatelů a při zapnutých tipech ČT veřejnou stránku iVysílání. Nežádá přihlašovací údaje ke službám a neobsahuje vlastní analytiku. Kód aplikace je v [Main.java](Main.java), oprávnění v [manifestu](AndroidManifest.xml).
 
-**0.8** přidává volitelnou dlaždici Přehraj.to. **0.7** omezuje práci procesoru při pohybu hodin. **0.6** obnovuje nabídku po připojení k síti, opakuje stahování a ukládá náhledy na disk. **0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
+**0.9** automaticky skrývá nedostupné služby. **0.8** přidává volitelnou dlaždici Přehraj.to. **0.7** omezuje práci procesoru při pohybu hodin. **0.6** obnovuje nabídku po připojení k síti, opakuje stahování a ukládá náhledy na disk. **0.5** přináší hodiny s počasím. **0.4** přidává kontrolu aktualizací z GitHubu. **0.3** přinesla pokračování ve sledování. **0.2** přidává podporu systémové funkce HOME. **0.1** přinesla samostatnou aplikaci, čtyři dlaždice a řádky doporučení. [Sestavení a podpis vlastního APK](docs/build.md).
 
 ## Autoři a poděkování
 
