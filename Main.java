@@ -346,12 +346,13 @@ public class Main extends Activity {
  }
  void options(){
   boolean ct=prefs.getBoolean("ct",true);
-  new AlertDialog.Builder(this).setTitle("Moje televize "+updates.current.versionName).setItems(new String[]{"Nastavení Android TV","Obnovit nabídku",(ct?"Skrýt":"Zobrazit")+" tipy ČT","Oprávnění aplikace",(prefs.getBoolean("watch",true)?"Skrýt":"Zobrazit")+" pokračování ve sledování","Aktualizace přes GitHub","Spořič obrazovky"},(d,i)->{
+  new AlertDialog.Builder(this).setTitle("Moje televize "+updates.current.versionName).setItems(new String[]{"Nastavení Android TV","Obnovit nabídku",(ct?"Skrýt":"Zobrazit")+" tipy ČT","Oprávnění aplikace",(prefs.getBoolean("watch",true)?"Skrýt":"Zobrazit")+" pokračování ve sledování","Aktualizace přes GitHub","Spořič obrazovky","O aplikaci"},(d,i)->{
    if(i==0)startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
    if(i==1)refresh();
    if(i==2){prefs.edit().putBoolean("ct",!ct).apply();publish(3,new Row());refresh();repaint();}
    if(i==5)updates.menu();
    if(i==6)saver.menu();
+   if(i==7)new AlertDialog.Builder(this).setTitle("Moje televize "+updates.current.versionName).setMessage("Powered with ❤️ EntryTax s.r.o.").setPositiveButton("Zavřít",null).show();
    if(i==4){prefs.edit().putBoolean("watch",!prefs.getBoolean("watch",true)).apply();watch();}
    if(i==3)startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
   }).show();

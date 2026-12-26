@@ -179,3 +179,7 @@ Launcher čte nabídky ze systémové databáze Android TV. Přes internet nač�
 *Projekt vznikl ve spolupráci Roberta Benedikta a OpenAI Codex.*
 
 Moje televize je nezávislá na uvedených službách. Názvy, značky a náhledy pořadů patří příslušným vlastníkům.
+
+### Podpis EntryTax · 26. 12. 2026
+
+Položka O aplikaci zobrazuje „Powered with ❤️ EntryTax s.r.o.“. Ověřena kompilace zdrojů proti Android SDK 35. Změna bude dostupná po příštím vydání APK.
